@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.14] - 2026-11-30
+
+### Fixed
+
+- Report an unavailable Studio instance count for unrecognized JSON inventory instead of guessing or showing zero.
+
 ## [0.3.13] - 2026-11-24
 
 ### Fixed

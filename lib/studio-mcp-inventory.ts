@@ -171,6 +171,7 @@ function countStudiosFromText(text: string): number | undefined {
       if (Array.isArray(parsed.instances)) return parsed.instances.length;
       if (typeof parsed.count === "number") return parsed.count;
     }
+    return undefined;
   } catch {
     // Fall through to heuristic counting.
   }
@@ -182,7 +183,10 @@ function countStudiosFromText(text: string): number | undefined {
 }
 
 function formatStudiosText(details: ListStudiosDetails): string {
-  const lines = [`Detected ${details.studioCount ?? 0} Roblox Studio instance(s).`, `readiness: ${details.readiness}`];
+  const countSummary = details.studioCount === undefined
+    ? "Roblox Studio instance count unavailable."
+    : `Detected ${details.studioCount} Roblox Studio instance(s).`;
+  const lines = [countSummary, `readiness: ${details.readiness}`];
   if (details.commandSource) lines.push(`commandSource: ${details.commandSource}`);
   if (details.studioCount === 0) {
     lines.push("Open Roblox Studio and ensure the MCP bridge is connected, then retry.");
@@ -271,7 +275,7 @@ export async function listRobloxStudios(options: {
 
     const details: ListStudiosDetails = {
       ...base,
-      studioCount: studioCount ?? 0,
+      ...(studioCount === undefined ? {} : { studioCount }),
       rawExcerpt: capped.text || undefined,
       truncated: capped.truncated,
       stderrExcerpt: stderr.excerpt || undefined,

@@ -228,6 +228,34 @@ test("listRobloxStudios returns successful Studio inventory", async () => {
   assert.ok(result.details.rawExcerpt?.includes("studio-1"));
 });
 
+for (const [label, inventoryText, expectedCount] of [
+  ["unrecognized JSON object", '{"metadata":{"status":"ok"}}', undefined],
+  ["JSON scalar", "null", undefined],
+  ["non-JSON inventory", "Studio A\nStudio B", 2],
+]) {
+  test(`listRobloxStudios counts only supported inventory shapes: ${label}`, async () => {
+    const result = await listRobloxStudios({
+      resolve: callableResolve("unused fake server"),
+      runRequest: async () => ({
+        response: { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: inventoryText }] } },
+        stderr: "",
+      }),
+    });
+
+    assert.equal(result.details.rawExcerpt, inventoryText);
+    assert.ok(result.text.includes(`inventory:\n${inventoryText}`));
+    assert.doesNotMatch(result.text, /Open Roblox Studio/i);
+    if (expectedCount === undefined) {
+      assert.equal(Object.hasOwn(result.details, "studioCount"), false);
+      assert.match(result.text, /instance count unavailable/i);
+      assert.doesNotMatch(result.text, /Detected \d+/i);
+    } else {
+      assert.equal(result.details.studioCount, expectedCount);
+      assert.match(result.text, /Detected 2 Roblox Studio instance/);
+    }
+  });
+}
+
 test("listRobloxStudios caps oversized multibyte results and strips controls", async () => {
   const noisyText = `${"\u001B[31m🙂\u0007\u0000\u001B[0m".repeat(6000)}\u001B[2J`;
   const result = await listRobloxStudios({

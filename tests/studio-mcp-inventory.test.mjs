@@ -170,11 +170,25 @@ function assertWellFormedCapped(value, maxBytes) {
     Buffer.byteLength(capped.text, "utf8") <= maxBytes,
     `capped text must fit ${maxBytes} bytes: ${Buffer.byteLength(capped.text, "utf8")}`,
   );
-  // A lone surrogate would either survive as \uD800-\uDFFF or serialize as U+FFFD.
-  assert.doesNotMatch(capped.text, /\uD800-\uDFFF/);
+  // A lone surrogate either survives as a surrogate code unit or serializes as
+  // U+FFFD. `isWellFormed()` is the check that actually fails on one: a
+  // /[\uD800-\uDFFF]/ range test also matches a valid pair, and the
+  // bracket-free form only matches a high surrogate, a hyphen, a low surrogate.
+  assert.ok(
+    capped.text.isWellFormed(),
+    `capped text must not contain a lone surrogate: ${JSON.stringify(capped.text)}`,
+  );
   assert.doesNotMatch(capped.text, /\uFFFD/);
   return capped;
 }
+
+test("the well-formedness check rejects a lone surrogate", () => {
+  const loneSurrogate = "a\uD83D...";
+  assert.equal(loneSurrogate.isWellFormed(), false);
+  assert.notEqual(Buffer.byteLength(loneSurrogate, "utf8"), loneSurrogate.length);
+  assert.ok("a🙂...".isWellFormed(), "a whole surrogate pair must stay well formed");
+  assert.doesNotMatch("a🙂...", /\uFFFD/);
+});
 
 test("capText keeps mixed ASCII and emoji text whole at the cut", () => {
   const value = "name: a".concat("🙂".repeat(3));

@@ -164,6 +164,87 @@ test("capText enforces byte limits", () => {
   assert.ok(Buffer.byteLength(capped.text, "utf8") <= 20);
 });
 
+function assertWellFormedCapped(value, maxBytes) {
+  const capped = capText(value, maxBytes);
+  assert.ok(
+    Buffer.byteLength(capped.text, "utf8") <= maxBytes,
+    `capped text must fit ${maxBytes} bytes: ${Buffer.byteLength(capped.text, "utf8")}`,
+  );
+  // A lone surrogate would either survive as \uD800-\uDFFF or serialize as U+FFFD.
+  assert.doesNotMatch(capped.text, /\uD800-\uDFFF/);
+  assert.doesNotMatch(capped.text, /\uFFFD/);
+  return capped;
+}
+
+test("capText keeps mixed ASCII and emoji text whole at the cut", () => {
+  const value = "name: a".concat("🙂".repeat(3));
+  const capped = assertWellFormedCapped(value, 15);
+
+  // 15 bytes = 3-byte ellipsis + 12 bytes of readable prefix: "name: a🙂" (11 bytes).
+  assert.equal(capped.truncated, true);
+  assert.ok(capped.text.endsWith("..."));
+  const prefix = capped.text.slice(0, -3);
+  assert.ok(value.startsWith(prefix), "retained prefix must be a prefix of the input");
+  assert.equal(prefix, "name: a🙂");
+  // The next emoji is a whole code point that no longer fits.
+  assert.ok(Buffer.byteLength(`${prefix}🙂`, "utf8") > 12);
+});
+
+test("capText keeps the longest prefix that fits the budget", () => {
+  const value = "ab".concat("🎮".repeat(10));
+  const capped = assertWellFormedCapped(value, 13);
+
+  // 13 bytes = 3-byte ellipsis + 10 bytes: "ab" (2) + two 4-byte emoji.
+  assert.equal(capped.truncated, true);
+  assert.ok(capped.text.endsWith("..."));
+  const prefix = capped.text.slice(0, -3);
+  assert.equal(prefix, "ab🎮🎮");
+  assert.ok(value.startsWith(prefix));
+  // The next code point would overflow, and the old 64-unit stepping dropped far more.
+  assert.ok(Buffer.byteLength(prefix, "utf8") <= 10);
+  assert.ok(Buffer.byteLength(`${prefix}🎮`, "utf8") > 10);
+});
+
+test("capText returns sanitized text unchanged when it exactly fits", () => {
+  const value = `${"\u001B[31m"}🙂🎮ab${"\u001B[0m"}`;
+  const sanitized = "🙂🎮ab";
+  assert.equal(Buffer.byteLength(sanitized, "utf8"), 10);
+
+  const capped = assertWellFormedCapped(value, 10);
+  assert.equal(capped.truncated, false);
+  assert.equal(capped.text, sanitized);
+});
+
+test("capText stays within budgets too small for the full ellipsis", () => {
+  const value = "🙂🙂🙂";
+  // [budget, expected text]: below 3 bytes the ellipsis cannot fit at all, so
+  // the whole budget goes to the code-point-safe prefix; from 3 bytes up the
+  // ellipsis is kept and the prefix keeps whatever bytes remain.
+  const cases = [
+    [1, ""],
+    [2, ""],
+    [3, "..."],
+    [6, "..."],
+    [7, "🙂..."],
+    [10, "🙂..."],
+    [11, "🙂🙂..."],
+  ];
+  for (const [maxBytes, expected] of cases) {
+    const capped = assertWellFormedCapped(value, maxBytes);
+    assert.equal(capped.truncated, true, `budget ${maxBytes} must report truncation`);
+    assert.equal(capped.text, expected, `budget ${maxBytes}`);
+    const prefix = capped.text.endsWith("...") ? capped.text.slice(0, -3) : capped.text;
+    assert.ok(value.startsWith(prefix), `budget ${maxBytes} must keep a prefix of the input`);
+  }
+});
+
+test("capText never splits a surrogate pair at any budget", () => {
+  const value = ("a🙂🎮あ").repeat(8);
+  for (let maxBytes = 1; maxBytes <= 60; maxBytes++) {
+    assertWellFormedCapped(value, maxBytes);
+  }
+});
+
 test("capStderr limits stderr excerpts", () => {
   const capped = capStderr("e".repeat(5000));
   assert.ok(Buffer.byteLength(capped.excerpt, "utf8") <= 2048);

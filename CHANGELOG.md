@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.15] - 2026-11-30
+
+### Fixed
+
+- Truncate StudioMCP inventory and stderr excerpts on a Unicode code-point boundary, so a multi-byte character split by the old chunking can no longer leave a broken character in a capped result.
+
 ## [0.3.14] - 2026-11-30
 
 ### Fixed

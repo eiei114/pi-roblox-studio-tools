@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.16] - 2026-12-01
+
+### Changed
+
+- Refresh `docs/template-checklist.md` for the shipped state: tick the scaffold and publish-time checks whose evidence exists on `main`, move the completed one-time setup steps into a `Historical (0.1.0 scaffold)` section, and add an `Ongoing maintenance` section for roadmap refreshes, Dependabot triage, npm version reconciliation, and shipped-vs-deferred doc alignment. Historical items cite the delivering revision: the `pi install git:` path from the 0.1.0 scaffold `README.md` (`86f5129`) and `docs/setup.md` (`a34bcd2`, first tag `v0.3.1`), and `lib/stdio-mcp-client.ts` from the 0.1.0 line (`fa520bd`, first npm release `0.2.2`), with 0.3.0 attributed to `lib/studio-mcp-inventory.ts` and the read-only inventory tools.
+
 ## [0.3.15] - 2026-11-30
 
 ### Fixed

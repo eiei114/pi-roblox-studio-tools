@@ -86,7 +86,7 @@
 初回公開のときに一度だけ実行した項目。現在の作業リストからは外し、実施した版と根拠だけ残す。
 
 - [x] `pi -e .` でローカルロード確認 — 0.1.0 で確認済み。現在は `npm run smoke:pi`（`npm run ci` の一部）が実 Pi ホストで `/roblox-studio-mcp-status` の登録と応答を毎回検証する（`docs/verification/pi-sdk-smoke.json`）
-- [x] GitHub repo作成後 `pi install git:github.com/eiei114/pi-roblox-studio-tools` を試す — 0.2.3 で `README.md` と `docs/setup.md` の install path として明記済み。このリポジトリには再実行ログが残っていないので、自分の環境へ入れ直すときに再確認する。
+- [x] GitHub repo作成後 `pi install git:github.com/eiei114/pi-roblox-studio-tools` を試す — install path は 0.1.0 スキャフォールドの `README.md`（`86f5129`）に最初から npm / GitHub の両方として載っており、`docs/setup.md`（`a34bcd2`、#47、初出タグは `v0.3.1`）が同じ経路を end-user 向けに整理している。このリポジトリには再実行ログが残っていないので、自分の環境へ入れ直すときに再確認する。
 - [x] READMEのQuick startが動くことを確認する — 0.1.0 の `/roblox-studio-mcp-status` 経路で確認済み。現在の正は `docs/setup.md` の end-user verification path で、`npm run smoke:pi` が同等の経路を検証している。
 - [x] CHANGELOGに `0.1.0` の内容を書く — `CHANGELOG.md` の `## [0.1.0] - 2026-05-29`
-- [x] stdio MCP client helperを実装するか、status-only MVPとして明示する — 0.2.0 で status-only MVP として明示し、0.3.0 で `lib/stdio-mcp-client.ts` を実装。汎用 `tools/call` は `ROADMAP.md` §1「What is intentionally deferred」のまま deferred。
+- [x] stdio MCP client helperを実装するか、status-only MVPとして明示する — `lib/stdio-mcp-client.ts` は 0.1.0 開発線（`fa520bd`、`package.json` は 0.1.0）で実装済みで、npm で最初に配布されたのは `0.2.2`（`npm pack pi-roblox-studio-tools@0.2.2` に `package/lib/stdio-mcp-client.ts` を含む）。0.2.0（`e1e6b0f`）が公開面を `/roblox-studio-mcp-status` と `roblox_studio_mcp_status` だけに絞る status-only MVP として明示し、`lib/studio-mcp.ts` は同 helper の `probeStudioMcpInitialize` を import している。0.3.0（`16387da`）が足したのは `lib/studio-mcp-inventory.ts` と読み取り専用 inventory ツール2つ。汎用 `tools/call` は `ROADMAP.md` §1「What is intentionally deferred」のまま deferred。

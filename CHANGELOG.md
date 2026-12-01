@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.16] - 2026-12-01
+
+### Changed
+
+- Refresh `docs/template-checklist.md` for the shipped state: tick the scaffold and publish-time checks whose evidence exists on `main`, move the completed one-time setup steps into a `Historical (0.1.0 scaffold)` section, and add an `Ongoing maintenance` section for roadmap refreshes, Dependabot triage, npm version reconciliation, and shipped-vs-deferred doc alignment.
+
 ## [0.3.15] - 2026-11-30
 
 ### Fixed

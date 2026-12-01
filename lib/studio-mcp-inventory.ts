@@ -51,16 +51,43 @@ export function sanitizeText(value: string): string {
   return value.replace(ANSI_PATTERN, "").replace(CONTROL_CHARS_PATTERN, "");
 }
 
+const TRUNCATION_ELLIPSIS = "...";
+
+/**
+ * Returns the longest prefix of `value` whose UTF-8 encoding fits in
+ * `maxBytes`, cut on a code-point boundary so a surrogate pair is never split.
+ */
+function longestUtf8Prefix(value: string, maxBytes: number): string {
+  if (!(maxBytes > 0)) return "";
+  let used = 0;
+  let end = 0;
+  for (const codePoint of value) {
+    const codePointBytes = Buffer.byteLength(codePoint, "utf8");
+    if (used + codePointBytes > maxBytes) break;
+    used += codePointBytes;
+    end += codePoint.length;
+  }
+  return value.slice(0, end);
+}
+
 export function capText(value: string, maxBytes: number): { text: string; truncated: boolean } {
   const sanitized = sanitizeText(value);
   const bytes = Buffer.byteLength(sanitized, "utf8");
   if (bytes <= maxBytes) return { text: sanitized, truncated: false };
 
-  let truncated = sanitized;
-  while (Buffer.byteLength(truncated, "utf8") > maxBytes - 3) {
-    truncated = truncated.slice(0, Math.max(0, truncated.length - 64));
-  }
-  return { text: `${truncated}...`, truncated: true };
+  // Keep the existing ellipsis whenever the budget can hold it, and give the
+  // rest of the budget to the longest code-point-safe prefix. Budgets smaller
+  // than the ellipsis keep a bare prefix so the result always fits.
+  const ellipsisBytes = Buffer.byteLength(TRUNCATION_ELLIPSIS, "utf8");
+  const keepsEllipsis = maxBytes >= ellipsisBytes;
+  const prefix = longestUtf8Prefix(
+    sanitized,
+    keepsEllipsis ? maxBytes - ellipsisBytes : maxBytes,
+  );
+  return {
+    text: keepsEllipsis ? `${prefix}${TRUNCATION_ELLIPSIS}` : prefix,
+    truncated: true,
+  };
 }
 
 export function capStderr(stderr: string): { excerpt: string; truncated: boolean } {

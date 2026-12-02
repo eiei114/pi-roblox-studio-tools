@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.17] - 2026-12-02
+
+### Changed
+
+- Pin the Pi SDK 1.6.0 wave for development and verify compatibility with the actual Pi host.
+
 ## [0.3.16] - 2026-12-01
 
 ### Changed

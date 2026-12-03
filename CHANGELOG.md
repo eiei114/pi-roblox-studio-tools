@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.19] - 2026-12-03
+
+### Added
+
+- Export `wrapSpawnForPlatform` from `lib/stdio-mcp-client.ts`: the Windows `.bat`/`.cmd` → `cmd.exe /c` spawn wrapping now takes the platform as an argument defaulting to `process.platform`, and is covered by direct tests that run on the Linux CI runner. Spawn behavior is unchanged; `makeSpawnCommand` just calls the helper with `process.platform`.
+
 ## [0.3.18] - 2026-12-03
 
 ### Fixed

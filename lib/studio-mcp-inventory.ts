@@ -1,4 +1,4 @@
-import { runOneShotMcpRequest } from "./stdio-mcp-client.ts";
+import { runOneShotMcpRequest, type OneShotMcpOptions } from "./stdio-mcp-client.ts";
 import { resolveStudioMcpCommand, type StudioMcpReadiness, type StudioMcpStatus } from "./studio-mcp.ts";
 
 export const MAX_TOOL_ENTRIES = 25;
@@ -231,6 +231,8 @@ export async function listStudioMcpTools(options: {
   resolve?: typeof resolveStudioMcpCommand;
   runRequest?: typeof runOneShotMcpRequest;
   timeoutMs?: number;
+  onProcess?: OneShotMcpOptions["onProcess"];
+  onProcessExit?: OneShotMcpOptions["onProcessExit"];
 } = {}): Promise<InventoryResult<ListToolsDetails>> {
   const resolve = options.resolve ?? resolveStudioMcpCommand;
   const runRequest = options.runRequest ?? runOneShotMcpRequest;
@@ -244,6 +246,8 @@ export async function listStudioMcpTools(options: {
   try {
     const result = await runRequest(status.command, "tools/list", undefined, {
       timeoutMs: options.timeoutMs ?? 5000,
+      onProcess: options.onProcess,
+      onProcessExit: options.onProcessExit,
     });
     const stderr = capStderr(result.stderr);
     const summary = summarizeTools(isRecord(result.response.result) ? result.response.result.tools : undefined);
@@ -277,6 +281,8 @@ export async function listRobloxStudios(options: {
   resolve?: typeof resolveStudioMcpCommand;
   runRequest?: typeof runOneShotMcpRequest;
   timeoutMs?: number;
+  onProcess?: OneShotMcpOptions["onProcess"];
+  onProcessExit?: OneShotMcpOptions["onProcessExit"];
 } = {}): Promise<InventoryResult<ListStudiosDetails>> {
   const resolve = options.resolve ?? resolveStudioMcpCommand;
   const runRequest = options.runRequest ?? runOneShotMcpRequest;
@@ -292,7 +298,11 @@ export async function listRobloxStudios(options: {
       status.command,
       "tools/call",
       { name: "list_roblox_studios", arguments: {} },
-      { timeoutMs: options.timeoutMs ?? 5000 },
+      {
+        timeoutMs: options.timeoutMs ?? 5000,
+        onProcess: options.onProcess,
+        onProcessExit: options.onProcessExit,
+      },
     );
 
     const stderr = capStderr(result.stderr);

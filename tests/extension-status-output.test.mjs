@@ -5,15 +5,20 @@ import extension from "../extensions/index.ts";
 function createPi() {
   const commands = new Map();
   const tools = new Map();
+  const events = new Map();
 
   return {
     commands,
     tools,
+    events,
     registerCommand(name, registration) {
       commands.set(name, registration);
     },
     registerTool(registration) {
       tools.set(registration.name, registration);
+    },
+    on(event, handler) {
+      events.set(event, handler);
     },
   };
 }

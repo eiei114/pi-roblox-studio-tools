@@ -47,6 +47,6 @@ A future slice may add a gated mutation wrapper around `tools/call`. See `ROADMA
 3. Send `notifications/initialized`.
 4. Send exactly one request, currently used for `tools/list` and the read-only `list_roblox_studios` call.
 5. Close stdin and kill after a short grace period if needed.
-6. Clean up active child processes on `session_shutdown`.
+6. On `session_shutdown`, the extension calls `killAll()` on its per-instance `StudioMcpProcessRegistry`, killing any tracked child that is still alive. The registry is fed by the `onProcess` / `onProcessExit` hooks the extension passes through `listStudioMcpTools` / `listRobloxStudios`; each request untracks its child when it finishes.
 
 Default behavior remains no persistent MCP process. Optional optimization: short TTL pool, disabled by default.

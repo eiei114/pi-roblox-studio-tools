@@ -6,7 +6,7 @@ import test from "node:test";
 
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
-const { runOneShotMcpRequest, runOneShotMcpRequests } = await import("../lib/stdio-mcp-client.ts");
+const { runOneShotMcpRequest, runOneShotMcpRequests, wrapSpawnForPlatform } = await import("../lib/stdio-mcp-client.ts");
 
 const fakeServer = String.raw`
 const readline = require("node:readline");
@@ -160,6 +160,72 @@ test("probeStudioMcpInitialize completes initialize through a Windows .cmd launc
   assert.equal(result.ok, true, result.error || result.stderr);
   assert.deepEqual(result.serverInfo, { name: "fake", version: "0.0.0" });
   assert.equal(tracking.child.exitCode, 0, "the launcher and its fixture exited cleanly after stdin closed");
+});
+
+test("wrapSpawnForPlatform wraps a Windows .cmd launcher as cmd.exe /c", () => {
+  const launcher = String.raw`C:\Program Files\Roblox\mcp.cmd`;
+
+  assert.deepEqual(
+    wrapSpawnForPlatform({ command: launcher, args: [], source: "windows .cmd launcher" }, "win32"),
+    { command: "cmd.exe", args: ["/c", launcher] },
+  );
+});
+
+test("wrapSpawnForPlatform wraps .bat launchers and matches the extension case-insensitively", () => {
+  const launchers = [
+    { command: String.raw`C:\Program Files\Roblox\mcp.bat`, args: [], source: "windows .bat launcher" },
+    { command: String.raw`C:\Program Files\Roblox\STUDIO.BAT`, args: [], source: "windows .BAT launcher" },
+    { command: String.raw`C:\Program Files\Roblox\mcp.CmD`, args: [], source: "windows .CmD launcher" },
+  ];
+
+  for (const launcher of launchers) {
+    assert.deepEqual(
+      wrapSpawnForPlatform(launcher, "win32"),
+      { command: "cmd.exe", args: ["/c", launcher.command] },
+      `win32 wraps ${launcher.command}`,
+    );
+  }
+});
+
+test("wrapSpawnForPlatform leaves a Windows .exe launcher untouched and passes POSIX launchers through", () => {
+  const exeLauncher = {
+    command: String.raw`C:\Program Files\Roblox\StudioMCP.exe`,
+    args: ["--stdio"],
+    source: "windows .exe launcher",
+  };
+  assert.deepEqual(wrapSpawnForPlatform(exeLauncher, "win32"), exeLauncher);
+
+  const launchers = [
+    exeLauncher,
+    { command: String.raw`C:\Program Files\Roblox\mcp.cmd`, args: ["--stdio"], source: "windows .cmd launcher" },
+    { command: String.raw`C:\Program Files\Roblox\mcp.bat`, args: [], source: "windows .bat launcher" },
+    { command: "/Applications/RobloxStudio.app/Contents/MacOS/StudioMCP", args: [], source: "macos launcher" },
+  ];
+  for (const platform of ["linux", "darwin"]) {
+    for (const launcher of launchers) {
+      assert.deepEqual(
+        wrapSpawnForPlatform(launcher, platform),
+        launcher,
+        `${platform} passes ${launcher.command} through unchanged`,
+      );
+    }
+  }
+});
+
+test("wrapSpawnForPlatform keeps launcher arguments in order after /c and the launcher path", () => {
+  const launcher = String.raw`C:\Program Files\Roblox\mcp.cmd`;
+  const args = ["--stdio", "--game", String.raw`C:\Users\dev\my game.rbxl`];
+
+  assert.deepEqual(
+    wrapSpawnForPlatform({ command: launcher, args, source: "windows .cmd launcher with args" }, "win32"),
+    { command: "cmd.exe", args: ["/c", launcher, ...args] },
+  );
+});
+
+test("wrapSpawnForPlatform defaults to process.platform", () => {
+  const launcher = { command: String.raw`C:\Roblox\mcp.cmd`, args: ["--stdio"], source: "windows .cmd launcher" };
+
+  assert.deepEqual(wrapSpawnForPlatform(launcher), wrapSpawnForPlatform(launcher, process.platform));
 });
 
 test("probeStudioMcpInitialize reports initialization errors and balances process tracking", async () => {

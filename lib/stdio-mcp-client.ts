@@ -115,13 +115,25 @@ function assertJsonRpcSuccess<R>(
   }
 }
 
-function makeSpawnCommand(command: StudioMcpCommand): { command: string; args: string[] } {
-  if (process.platform !== "win32") return command;
+/**
+ * Wraps a Windows `.bat`/`.cmd` launcher in `cmd.exe /c`, which such launchers
+ * require to be spawned at all, and passes every other launcher through.
+ * `platform` is injectable so the branch is testable on a non-Windows host.
+ */
+export function wrapSpawnForPlatform(
+  command: StudioMcpCommand,
+  platform: NodeJS.Platform = process.platform,
+): { command: string; args: string[] } {
+  if (platform !== "win32") return command;
 
   const fileName = basename(command.command).toLowerCase();
   if (!fileName.endsWith(".bat") && !fileName.endsWith(".cmd")) return command;
 
   return { command: "cmd.exe", args: ["/c", command.command, ...command.args] };
+}
+
+function makeSpawnCommand(command: StudioMcpCommand): { command: string; args: string[] } {
+  return wrapSpawnForPlatform(command, process.platform);
 }
 
 function writeMessage(child: ChildProcessWithoutNullStreams, message: unknown): void {

@@ -120,7 +120,7 @@ Each item is small, localized, and suitable for a micro-seed.
 - **Feature surface** — ship the gated on-demand `tools/call` Pi tool (Section 2, FEAT-002). This is the remaining core value gap.
 - **Documentation** — keep public docs truthful about shipped vs. planned surface; the roadmap is now linked from `README.md` and `docs/template-checklist.md`.
 - **Tests** — add direct unit coverage for platform-specific spawn and filesystem helpers (TEST-001) so behavior is locked without a real Roblox install.
-- **Reliability** — tighten timeout/abort coverage and surface stderr in tool results; document the `StudioMcpProcessRegistry` `session_shutdown` contract.
+- **Reliability** — tighten timeout/abort coverage and surface stderr in tool results; the `StudioMcpProcessRegistry` `session_shutdown` contract is wired into `extensions/index.ts` and documented in `docs/architecture.md` (0.3.18).
 - **CI** — add a Windows runner to exercise the `cmd.exe` spawn path (CI-001, stretch).
 
 ---

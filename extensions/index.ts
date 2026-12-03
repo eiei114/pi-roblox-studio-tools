@@ -1,5 +1,7 @@
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
+import { StudioMcpProcessRegistry } from "../lib/stdio-mcp-client.ts";
 import { listRobloxStudios, listStudioMcpTools } from "../lib/studio-mcp-inventory.ts";
 import { resolveStudioMcpCommand } from "../lib/studio-mcp.ts";
 
@@ -46,6 +48,15 @@ export default function (pi: ExtensionAPI, dependencies: ExtensionDependencies =
   const resolveStatus = dependencies.resolveStatus ?? resolveStudioMcpCommand;
   const listTools = dependencies.listTools ?? listStudioMcpTools;
   const listStudios = dependencies.listStudios ?? listRobloxStudios;
+  const registry = new StudioMcpProcessRegistry();
+  const processHooks = {
+    onProcess: (child: ChildProcessWithoutNullStreams) => registry.track(child),
+    onProcessExit: (child: ChildProcessWithoutNullStreams) => registry.untrack(child),
+  };
+
+  pi.on("session_shutdown", () => {
+    registry.killAll();
+  });
 
   pi.registerCommand("roblox-studio-mcp-status", {
     description: "Check whether Roblox Studio MCP can be found and initialized without starting a long-running MCP server",
@@ -89,7 +100,7 @@ export default function (pi: ExtensionAPI, dependencies: ExtensionDependencies =
     ],
     parameters: inventoryParameters,
     async execute() {
-      const result = await listTools();
+      const result = await listTools(processHooks);
       return {
         content: [{ type: "text", text: result.text }],
         details: result.details,
@@ -109,7 +120,7 @@ export default function (pi: ExtensionAPI, dependencies: ExtensionDependencies =
     ],
     parameters: inventoryParameters,
     async execute() {
-      const result = await listStudios();
+      const result = await listStudios(processHooks);
       return {
         content: [{ type: "text", text: result.text }],
         details: result.details,

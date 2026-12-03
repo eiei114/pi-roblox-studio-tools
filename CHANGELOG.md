@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.18] - 2026-12-03
+
+### Fixed
+
+- Wire the `StudioMcpProcessRegistry` into the extension: inventory tool calls now track their StudioMCP child processes, and a `session_shutdown` handler kills any still-live child when the session quits, reloads, or is replaced, as `docs/architecture.md` promises.
+
 ## [0.3.17] - 2026-12-02
 
 ### Changed

@@ -224,8 +224,11 @@ test("wrapSpawnForPlatform keeps launcher arguments in order after /c and the la
 
 test("wrapSpawnForPlatform defaults to process.platform", () => {
   const launcher = { command: String.raw`C:\Roblox\mcp.cmd`, args: ["--stdio"], source: "windows .cmd launcher" };
+  const expected = process.platform === "win32"
+    ? { command: "cmd.exe", args: ["/c", launcher.command, ...launcher.args] }
+    : launcher;
 
-  assert.deepEqual(wrapSpawnForPlatform(launcher), wrapSpawnForPlatform(launcher, process.platform));
+  assert.deepEqual(wrapSpawnForPlatform(launcher), expected);
 });
 
 test("probeStudioMcpInitialize reports initialization errors and balances process tracking", async () => {

@@ -143,7 +143,10 @@ const LIST_STUDIOS_TOOL = /list_roblox_studios/i;
 /**
  * Shared "StudioMCP does not implement this method" detection: a JSON-RPC
  * `-32601` whose message says "not found" or names the missing method. Both
- * inventory tools use it so their guidance cannot drift apart.
+ * inventory tools use it so their guidance cannot drift apart. `method` is
+ * matched against the parsed MCP error only, so this package's own
+ * "tools/list result.tools must be an array" / "Timed out waiting for MCP
+ * tools/list" strings can never be read as a missing method.
  */
 function isMissingMcpMethod(mcpError: McpError | undefined, method: RegExp): boolean {
   return (

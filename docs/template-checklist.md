@@ -4,10 +4,11 @@
 
 リリース経路は npm Trusted Publishing (OIDC)、公開面は
 `/roblox-studio-mcp-status` と読み取り専用ツール3つ（`ROADMAP.md` §1）。
-`package.json` は `0.3.16`（このドキュメント整理の patch bump。npm `latest` は
-`0.3.7` で、それ以降の修正はまだ未リリース）。なお `ROADMAP.md` §1 の
-リリース表は 0.3.2 時点のまま更新が止まっており、実態との突き合わせは
-[Ongoing maintenance](#ongoing-maintenance) の項目として残している。
+`package.json` は `0.3.20`（npm `latest` は `0.3.17` で、`0.3.18`–`0.3.20` は
+`main` にマージ済みだが出ていない）。`ROADMAP.md` §1 のリリース表・
+"What is shipped today"・publish-history は `Last refreshed: 2026-12-07` で
+実態に合わせてあり、次のリリース後の突き合わせは
+[Ongoing maintenance](#ongoing-maintenance) の項目で回す。
 
 初回スキャフォールドの作業は [Historical (0.1.0 scaffold)](#historical-010-scaffold)
 に移し、ここから上は「まだ残っている作業」と「継続して回す作業」だけを並べる。
@@ -75,9 +76,9 @@
 
 リリースの有無にかかわらず、継続して回す項目。
 
-- [ ] リリース後に `ROADMAP.md` §1「Current release status」を更新する — 表・"What is shipped today"・publish-history を、実際に出た版に合わせる。現在の表は 0.3.2 / `Last refreshed: 2026-10-05` のまま止まっているので、次に触るときに揃える。
+- [ ] リリース後に `ROADMAP.md` §1「Current release status」を更新する — 表・"What is shipped today"・publish-history を、実際に出た版に合わせる。直近の突き合わせは `Last refreshed: 2026-12-07`（`package.json` `0.3.20` / npm `latest` `0.3.17`）で、次にリリースしたら同じ3点をまた揃える。
 - [ ] Dependabot PR をトリアージする — `.github/dependabot.yml` が npm と GitHub Actions を週次（火曜 02:00 Asia/Tokyo、`open-pull-requests-limit: 2`）でグループ化し、security update だけ個別に上げる。`npm run ci` が緑ならスカッシュマージ、落ちたら同じブランチを直す。
-- [ ] `CHANGELOG.md` と `package.json` の version を、npm が実際に配信している版と突き合わせる — `0.2.3`/`0.2.4` が E404 で npm に載らなかった履歴（`docs/release.md` → "Incident: E404 on v0.2.4"）が cautionary example。現在 npm `latest` は `0.3.7`、GitHub tag も `v0.3.7` で、`package.json` はこのドキュメント整理後の `0.3.16` なので、未リリース分があることを意識する（リリースは maintainer の手動オペレーション）。
+- [ ] `CHANGELOG.md` と `package.json` の version を、npm が実際に配信している版と突き合わせる — `0.2.3`/`0.2.4` が E404 で npm に載らなかった履歴（`docs/release.md` → "Incident: E404 on v0.2.4"）が cautionary example。現在 npm `latest` は `0.3.17`、GitHub の latest release も `v0.3.17` で、`package.json` は `0.3.20` なので、未リリース分（`0.3.18`–`0.3.20`）があることを意識する（リリースは maintainer の手動オペレーション）。
 - [ ] `docs/` を shipped / deferred の実態に合わせ続ける — `ROADMAP.md` §1「What is shipped today」と「What is intentionally deferred」、`docs/setup.md` の Shipped surface、`README.md` の Features を同じ版で突き合わせる。`tests/docs-setup-alignment.test.mjs` と `tests/docs-examples-alignment.test.mjs` が `extensions/index.ts` の登録ツール名との乖離を検出する。
 - [ ] マージ前に `npm run ci` と `BASE_REF=origin/main npm run version:check` を通す — publishable path（`extensions/`、`lib/`、`skills/`、公開 `package.json` フィールド）を変えた PR は patch 以上の version bump と `CHANGELOG.md` 更新が必要（CI の PR ジョブが `version:check` を実行）。`docs/` と `ROADMAP.md` だけの変更は version bump 不要。
 

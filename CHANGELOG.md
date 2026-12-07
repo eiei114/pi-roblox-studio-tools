@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.20] - 2026-12-07
+
+### Fixed
+
+- Track the StudioMCP initialize probe child in the process registry: `resolveStudioMcpCommand` now accepts optional `onProcess`/`onProcessExit` hooks and forwards them to the default `probeStudioMcpInitialize` probe, and both `roblox_studio_mcp_status` and `/roblox-studio-mcp-status` pass the extension's registry hooks. A `session_shutdown` during a status probe now kills the probe child instead of leaving it alive until its own timeout. Behaviour without hooks is unchanged.
+
 ## [0.3.19] - 2026-12-03
 
 ### Added

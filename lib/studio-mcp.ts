@@ -1,5 +1,6 @@
 import { access, stat } from "node:fs/promises";
 import { constants } from "node:fs";
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { homedir } from "node:os";
 import { join, win32 } from "node:path";
 import { probeStudioMcpInitialize } from "./stdio-mcp-client.ts";
@@ -141,6 +142,8 @@ export async function resolveStudioMcpCommand(options: {
   exists?: (path: string) => Promise<boolean>;
   probe?: (command: StudioMcpCommand) => Promise<{ ok: boolean; error?: string }>;
   probeTimeoutMs?: number;
+  onProcess?: (child: ChildProcessWithoutNullStreams) => void;
+  onProcessExit?: (child: ChildProcessWithoutNullStreams) => void;
 } = {}): Promise<StudioMcpStatus> {
   const platform = options.platform ?? process.platform;
   const exists = options.exists ?? pathExists;
@@ -161,7 +164,12 @@ export async function resolveStudioMcpCommand(options: {
 
   const probe =
     options.probe ??
-    ((command) => probeStudioMcpInitialize(command, { timeoutMs: options.probeTimeoutMs ?? 5000 }));
+    ((command) =>
+      probeStudioMcpInitialize(command, {
+        timeoutMs: options.probeTimeoutMs ?? 5000,
+        onProcess: options.onProcess,
+        onProcessExit: options.onProcessExit,
+      }));
   let firstFailure: StudioMcpStatus | undefined;
 
   for (const candidate of candidates) {

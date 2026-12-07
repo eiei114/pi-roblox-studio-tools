@@ -128,10 +128,31 @@ function buildReadinessResult<TDetails extends InventoryBaseDetails>(
   return { text: lines.join("\n"), details };
 }
 
-function parseMcpError(error: unknown): { code: number; message: string; data?: unknown } | undefined {
+type McpError = { code: number; message: string; data?: unknown };
+
+function parseMcpError(error: unknown): McpError | undefined {
   const match = /^MCP error (-?\d+): (.+)$/.exec(error instanceof Error ? error.message : String(error));
   if (!match) return undefined;
   return { code: Number(match[1]), message: match[2] };
+}
+
+const MISSING_METHOD_CODE = -32601;
+const TOOLS_LIST_METHOD = /tools\/list/i;
+const LIST_STUDIOS_TOOL = /list_roblox_studios/i;
+
+/**
+ * Shared "StudioMCP does not implement this method" detection: a JSON-RPC
+ * `-32601` whose message says "not found" or names the missing method. Both
+ * inventory tools use it so their guidance cannot drift apart. `method` is
+ * matched against the parsed MCP error only, so this package's own
+ * "tools/list result.tools must be an array" / "Timed out waiting for MCP
+ * tools/list" strings can never be read as a missing method.
+ */
+function isMissingMcpMethod(mcpError: McpError | undefined, method: RegExp): boolean {
+  return (
+    mcpError?.code === MISSING_METHOD_CODE &&
+    (/not found/i.test(mcpError.message) || method.test(mcpError.message))
+  );
 }
 
 function summarizeTools(rawTools: unknown): { tools: InventoryToolEntry[]; total: number; truncated: boolean } {
@@ -264,14 +285,21 @@ export async function listStudioMcpTools(options: {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const stderrExcerpt = message.includes("stderr") ? capStderr(message).excerpt : undefined;
+    const mcpError = parseMcpError(error);
     const details: ListToolsDetails = {
       ...base,
       error: message,
-      mcpError: parseMcpError(error),
+      mcpError,
       stderrExcerpt,
     };
 
-    const lines = ["Failed to list StudioMCP tools.", `error: ${message}`, `readiness: ${status.readiness}`];
+    const lines = [
+      isMissingMcpMethod(mcpError, TOOLS_LIST_METHOD)
+        ? "StudioMCP does not expose tools/list. Update Roblox Studio or the MCP bridge."
+        : "Failed to list StudioMCP tools.",
+      `error: ${message}`,
+      `readiness: ${status.readiness}`,
+    ];
     if (details.stderrExcerpt) lines.push(`stderr: ${details.stderrExcerpt}`);
     return { text: lines.join("\n"), details };
   }
@@ -334,8 +362,7 @@ export async function listRobloxStudios(options: {
     const message = error instanceof Error ? error.message : String(error);
     const mcpError = parseMcpError(error);
     const isMissingTool =
-      /list_roblox_studios/i.test(message) ||
-      (mcpError?.code === -32601 && /not found/i.test(mcpError.message));
+      LIST_STUDIOS_TOOL.test(message) || isMissingMcpMethod(mcpError, LIST_STUDIOS_TOOL);
 
     const details: ListStudiosDetails = {
       ...base,

@@ -61,7 +61,7 @@ export default function (pi: ExtensionAPI, dependencies: ExtensionDependencies =
   pi.registerCommand("roblox-studio-mcp-status", {
     description: "Check whether Roblox Studio MCP can be found and initialized without starting a long-running MCP server",
     handler: async (_args, ctx) => {
-      const status = await resolveStatus();
+      const status = await resolveStatus(processHooks);
       const text = formatStatus(status, true);
       const level = status.callable ? "info" : "warning";
       ctx.ui.notify(text, level);
@@ -80,7 +80,7 @@ export default function (pi: ExtensionAPI, dependencies: ExtensionDependencies =
     ],
     parameters: statusParameters,
     async execute(_toolCallId, params) {
-      const status = await resolveStatus();
+      const status = await resolveStatus(processHooks);
       return {
         content: [{ type: "text", text: formatStatus(status, params.verbose ?? false) }],
         details: status,

@@ -71,6 +71,23 @@ rl.on("line", (line) => {
 });
 `;
 
+const listToolsErrorServer = (error) => String.raw`
+const readline = require("node:readline");
+const rl = readline.createInterface({ input: process.stdin });
+rl.on("line", (line) => {
+  if (!line.trim()) return;
+  const message = JSON.parse(line);
+  if (message.method === "initialize") {
+    console.log(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: {} }));
+    return;
+  }
+  if (message.method === "tools/list") {
+    console.log(JSON.stringify({ jsonrpc: "2.0", id: message.id, error: ${JSON.stringify(error)} }));
+    return;
+  }
+});
+`;
+
 const listStudiosServer = String.raw`
 const readline = require("node:readline");
 const rl = readline.createInterface({ input: process.stdin });
@@ -310,6 +327,52 @@ test("listStudioMcpTools surfaces JSON-RPC errors with stderr excerpt", async ()
 
   assert.equal(result.details.mcpError?.code, -32000);
   assert.match(result.text, /Failed to list StudioMCP tools/i);
+});
+
+test("listStudioMcpTools guides when StudioMCP does not expose tools/list", async () => {
+  const result = await listStudioMcpTools({
+    resolve: callableResolve(listToolsErrorServer({ code: -32601, message: "Method not found" })),
+    timeoutMs: 2000,
+  });
+
+  assert.equal(
+    result.text,
+    [
+      "StudioMCP does not expose tools/list. Update Roblox Studio or the MCP bridge.",
+      "error: MCP error -32601: Method not found",
+      "readiness: callable",
+    ].join("\n"),
+  );
+  assert.equal(result.details.error, "MCP error -32601: Method not found");
+  assert.deepEqual(result.details.mcpError, { code: -32601, message: "Method not found" });
+  assert.equal(result.details.readiness, "callable");
+});
+
+test("listStudioMcpTools guides when tools/list is rejected as an unknown method", async () => {
+  const result = await listStudioMcpTools({
+    resolve: callableResolve(listToolsErrorServer({ code: -32601, message: "Unknown method: tools/list" })),
+    timeoutMs: 2000,
+  });
+
+  assert.match(result.text, /StudioMCP does not expose tools\/list\. Update Roblox Studio or the MCP bridge\./);
+  assert.equal(result.details.mcpError?.code, -32601);
+});
+
+test("listStudioMcpTools keeps its failure text for a non-missing-method JSON-RPC error", async () => {
+  const result = await listStudioMcpTools({
+    resolve: callableResolve(listToolsErrorServer({ code: -32603, message: "tools/list failed" })),
+    timeoutMs: 2000,
+  });
+
+  assert.equal(
+    result.text,
+    [
+      "Failed to list StudioMCP tools.",
+      "error: MCP error -32603: tools/list failed",
+      "readiness: callable",
+    ].join("\n"),
+  );
+  assert.equal(result.details.mcpError?.code, -32603);
 });
 
 test("listRobloxStudios returns successful Studio inventory", async () => {

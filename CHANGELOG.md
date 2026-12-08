@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.21] - 2026-12-07
+
+### Fixed
+
+- Explain a StudioMCP build that does not expose `tools/list`: `roblox_studio_mcp_list_tools` now answers a `-32601` / "not found" `tools/list` rejection with "StudioMCP does not expose tools/list. Update Roblox Studio or the MCP bridge." instead of leaving the user with only the raw `MCP error -32601: Method not found`. `details.error` / `details.mcpError`, the readiness line, the output caps, and every other failure text (malformed `tools/list`, non-`-32601` JSON-RPC errors, stderr excerpts) are unchanged, and both inventory tools now share one missing-method helper so their guidance cannot drift.
+
 ## [0.3.20] - 2026-12-07
 
 ### Fixed

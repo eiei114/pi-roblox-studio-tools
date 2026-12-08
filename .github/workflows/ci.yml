@@ -14,14 +14,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
-      - uses: oven-sh/setup-bun@v2
       - run: npm ci
       - run: npm run ci
       - name: Verify version bump on publishable changes
@@ -29,3 +28,18 @@ jobs:
         env:
           BASE_REF: origin/${{ github.base_ref }}
         run: npm run version:check
+
+  # Exercises the real Windows `cmd.exe` spawn path (wrapSpawnForPlatform),
+  # the `.bat` candidate discovery and `pathExists` on a Windows filesystem,
+  # which the Ubuntu job can only cover with injected platform strings (TD-6).
+  test-windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test

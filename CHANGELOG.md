@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.22] - 2026-12-08
+
+### Changed
+
+- Close the `docs/architecture.md` shipped-slices gap: the section now names `lib/client-info.ts` (the `package.json` version sourcing for the MCP `clientInfo` sent on `initialize`) and the `StudioMcpProcessRegistry` / `session_shutdown` wiring that kills live StudioMCP children on quit/reload, so the architecture page agrees with `ROADMAP.md` §1 and with what the tarball actually ships. The mutation boundary paragraph and every other section are unchanged.
+
+### Chores
+
+- Add `tests/docs-architecture-alignment.test.mjs`: every shipped `lib/` module must be named under `docs/architecture.md` §"Shipped slices" (the expected list is derived from the filesystem and `package.json` `files`, not hand-copied), and every module path the doc names must exist in the repository.
+
 ## [0.3.21] - 2026-12-07
 
 ### Fixed

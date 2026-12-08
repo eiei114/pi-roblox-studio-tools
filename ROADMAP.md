@@ -117,18 +117,17 @@ tools are stable in production.
 Every micro-seed promoted so far is delivered (Section 6). The remaining open
 items are larger than a 30–90 minute seed or owner-gated:
 
-- **CI-001 — add a Windows runner to the CI matrix** (TD-6) is the only
-  genuinely open technical item. It would exercise the real `cmd.exe` spawn
-  path instead of the injected-platform tests in
-  `tests/stdio-mcp-client.test.mjs`; it stays in stretch because it widens the
-  CI matrix.
+- **CI-001 — add a Windows runner to the CI matrix** (TD-6) is delivered in #88:
+  a `test-windows` job on `windows-latest` now runs the full `npm test` suite,
+  so the real `cmd.exe` spawn path in `tests/stdio-mcp-client.test.mjs` runs in
+  CI instead of being skipped on Linux.
 - **FEAT-002 — the gated `tools/call` mutation slice** (Section 2) remains the
   core value gap, but it needs explicit safety guidance and a maintainer
   decision before it can be seeded (Section 1, "What is intentionally
   deferred").
 
-The seed planner should not re-propose CLEANUP-001, TEST-001, TEST-002, or
-DOC-003; they are done.
+The seed planner should not re-propose CLEANUP-001, TEST-001, TEST-002,
+DOC-003, or CI-001; they are done.
 
 ## 4. Known technical debt
 
@@ -141,7 +140,7 @@ Each item is small, localized, and suitable for a micro-seed.
 | TD-3 | Code | `extensions/index.ts` `formatStatus` notify level: both fallback branches were `"warning"`, redundant | **Resolved** in 0.3.1 (`const level = status.callable ? "info" : "warning";`, #48) |
 | TD-4 | Docs | `docs/examples.md` described unregistered call-tool flows | **Resolved** in 0.3.0 |
 | TD-5 | Tests | `makeSpawnCommand` (Windows `.bat`/`.cmd` wrapping) and `pathExists` (`X_OK` → `F_OK` fallback) lacked direct unit tests | **Resolved** (`pathExists` in `tests/studio-mcp.test.mjs`, #69; `wrapSpawnForPlatform` in `tests/stdio-mcp-client.test.mjs`, #81/0.3.19) |
-| TD-6 | CI | CI runs only `ubuntu-latest`; the `cmd.exe` spawn branch is only exercised at runtime on Windows | Open |
+| TD-6 | CI | CI runs only `ubuntu-latest`; the `cmd.exe` spawn branch is only exercised at runtime on Windows | **Resolved** (#88): a `test-windows` job on `windows-latest` runs the full `npm test` suite, including the real `cmd.exe` launcher test |
 | TD-7 | Docs | `docs/template-checklist.md` leaves several publish-time checks unchecked | **Resolved** in 0.3.16 (#79): checklist reflects the shipped state with Historical and Ongoing-maintenance sections |
 | TD-8 | Docs | `ROADMAP.md` is not linked from `README.md` or the template checklist | **Resolved** (README + template-checklist links, #44) |
 
@@ -151,9 +150,9 @@ Each item is small, localized, and suitable for a micro-seed.
 
 - **Feature surface** — ship the gated on-demand `tools/call` Pi tool (Section 2, FEAT-002). This is the remaining core value gap.
 - **Documentation** — keep public docs truthful about shipped vs. planned surface; the roadmap is now linked from `README.md` and `docs/template-checklist.md`.
-- **Tests** — direct unit coverage now exists for the platform-specific spawn and filesystem helpers (`wrapSpawnForPlatform`, `pathExists`) and the inventory caps; the remaining gap is exercising the real Windows `cmd.exe` spawn path in CI (TD-6/CI-001).
+- **Tests** — direct unit coverage now exists for the platform-specific spawn and filesystem helpers (`wrapSpawnForPlatform`, `pathExists`) and the inventory caps, and the `test-windows` CI job (#88) runs the real Windows `cmd.exe` spawn path alongside that injected-platform coverage (TD-6/CI-001).
 - **Reliability** — tighten timeout/abort coverage and surface stderr in tool results; the `StudioMcpProcessRegistry` `session_shutdown` contract is wired into `extensions/index.ts` and documented in `docs/architecture.md` (0.3.18), and the initialize probe child is tracked too (0.3.20).
-- **CI** — add a Windows runner to exercise the `cmd.exe` spawn path (CI-001, stretch).
+- **CI** — the matrix covers `ubuntu-latest` (full `npm run ci`) and `windows-latest` (full `npm test`) since #88 (CI-001).
 
 ---
 
@@ -237,7 +236,7 @@ subsection, and add ongoing maintenance items (ROADMAP refresh, dependabot triag
 
 > **Stretch / future** (larger than a micro-seed, listed for visibility):
 > - FEAT-002 `roblox_studio_mcp_call_tool` (mutation) — gated, needs safety guidance (Section 2).
-> - CI-001 add a Windows runner to the CI matrix to exercise the `cmd.exe` spawn path (TD-6).
+> - CI-001 `windows-latest` CI runner — delivered in #88 (TD-6).
 
 ---
 

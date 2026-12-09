@@ -17,6 +17,8 @@ Avoid configuring Roblox Studio MCP as a long-running MCP server in Pi. Instead,
 - `lib/studio-mcp.ts` resolves StudioMCP command candidates.
 - `lib/stdio-mcp-client.ts` runs one-shot stdio JSON-RPC against StudioMCP.
 - `lib/studio-mcp-inventory.ts` formats read-only inventory responses with output caps.
+- `lib/client-info.ts` reads the `package.json` version for the MCP `clientInfo` sent on `initialize`, so the reported version cannot drift from the shipped package.
+- `StudioMcpProcessRegistry` in `lib/stdio-mcp-client.ts` tracks the live StudioMCP children, and `extensions/index.ts` calls its `killAll()` from `session_shutdown` so quit/reload does not leave them running.
 - `extensions/index.ts` registers:
   - `/roblox-studio-mcp-status`
   - `roblox_studio_mcp_status`

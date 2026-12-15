@@ -595,3 +595,93 @@ test("StudioMcpProcessRegistry tracks, untracks, kills only live children, and c
   registry.killAll();
   assert.equal(live.killCalls, 1, "killAll clears the registry after killing tracked children");
 });
+
+test("runOneShotMcpRequest reassembles a UTF-8 character split across stdout chunks", async () => {
+  const splitStdoutServer = String.raw`
+const readline = require("node:readline");
+const rl = readline.createInterface({ input: process.stdin });
+rl.on("line", (line) => {
+  const message = JSON.parse(line);
+  if (message.method === "initialize") {
+    console.log(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: {} }));
+    return;
+  }
+  if (message.method === "tools/call") {
+    const frame = Buffer.from(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: { text: "Part\u30B7\u30FC\u30F3\u{1F600}" } }) + "\n", "utf8");
+    const emoji = frame.indexOf(Buffer.from([0xf0, 0x9f]));
+    const kana = frame.indexOf(Buffer.from([0xe3, 0x82]));
+    process.stdout.write(frame.subarray(0, kana + 1));
+    setTimeout(() => process.stdout.write(frame.subarray(kana + 1, emoji + 2)), 30);
+    setTimeout(() => process.stdout.write(frame.subarray(emoji + 2)), 60);
+  }
+});
+`;
+  const { tracking, options } = trackProcessOptions();
+
+  const result = await runOneShotMcpRequest(
+    { command: process.execPath, args: ["-e", splitStdoutServer], source: "node split stdout server" },
+    "tools/call",
+    {},
+    { ...options, timeoutMs: 2000 },
+  );
+
+  assert.equal(result.response.result.text, "Part\u30B7\u30FC\u30F3\u{1F600}");
+  assertProcessFinished(tracking);
+});
+
+test("probeStudioMcpInitialize reassembles a UTF-8 character split across stderr chunks", async () => {
+  const { probeStudioMcpInitialize } = await import("../lib/stdio-mcp-client.ts");
+  const splitStderrServer = String.raw`
+const readline = require("node:readline");
+const bytes = Buffer.from("err \u30B7\u30FC\u30F3 \u{1F600} end", "utf8");
+const cut = bytes.indexOf(Buffer.from([0xf0, 0x9f])) + 2;
+process.stderr.write(bytes.subarray(0, 6));
+setTimeout(() => process.stderr.write(bytes.subarray(6, cut)), 20);
+setTimeout(() => process.stderr.write(bytes.subarray(cut)), 40);
+const rl = readline.createInterface({ input: process.stdin });
+rl.on("line", (line) => {
+  const message = JSON.parse(line);
+  if (message.method === "initialize") {
+    setTimeout(() => console.log(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: {} })), 150);
+  }
+});
+`;
+  const { tracking, options } = trackProcessOptions();
+
+  const result = await probeStudioMcpInitialize(
+    { command: process.execPath, args: ["-e", splitStderrServer], source: "node split stderr server" },
+    { ...options, timeoutMs: 2000 },
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(result.stderr, "err \u30B7\u30FC\u30F3 \u{1F600} end");
+  assertProcessFinished(tracking);
+});
+
+test("stderr decoder is flushed at stream end so a pending sequence is not dropped", async () => {
+  const { probeStudioMcpInitialize } = await import("../lib/stdio-mcp-client.ts");
+  const pendingStderrServer = String.raw`
+const readline = require("node:readline");
+process.stderr.write(Buffer.concat([Buffer.from("tail ", "utf8"), Buffer.from([0xe3, 0x82])]));
+const rl = readline.createInterface({ input: process.stdin });
+rl.on("line", (line) => {
+  const message = JSON.parse(line);
+  if (message.method === "initialize") {
+    process.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: message.id, result: {} }) + "\n");
+    rl.close();
+    process.stdin.destroy();
+    process.stderr.end(() => process.exit(0));
+  }
+});
+`;
+  const { tracking, options } = trackProcessOptions();
+
+  const result = await probeStudioMcpInitialize(
+    { command: process.execPath, args: ["-e", pendingStderrServer], source: "node pending stderr server" },
+    { ...options, timeoutMs: 2000 },
+  );
+
+  assert.equal(result.ok, true);
+  assert.ok(result.stderr.startsWith("tail "));
+  assertProcessFinished(tracking);
+});

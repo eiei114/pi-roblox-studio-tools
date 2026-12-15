@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { basename } from "node:path";
+import { StringDecoder } from "node:string_decoder";
 import { getClientInfo } from "./client-info.ts";
 import type { StudioMcpCommand } from "./studio-mcp.ts";
 
@@ -300,8 +301,13 @@ async function runMcpSession(
     pending.clear();
   };
 
+  // One persistent decoder per stream so a multi-byte character split across
+  // chunks is reassembled instead of becoming replacement characters.
+  const stdoutDecoder = new StringDecoder("utf8");
+  const stderrDecoder = new StringDecoder("utf8");
+
   child.stdout.on("data", (chunk: Buffer) => {
-    stdoutBuffer += chunk.toString("utf8");
+    stdoutBuffer += stdoutDecoder.write(chunk);
 
     while (true) {
       const newlineIndex = stdoutBuffer.indexOf("\n");
@@ -337,10 +343,16 @@ async function runMcpSession(
     }
   });
 
-  child.stderr.on("data", (chunk: Buffer) => {
-    stderr += chunk.toString("utf8");
-    if (stderr.length > 20_000) stderr = stderr.slice(-20_000);
+  child.stdout.on("end", () => {
+    stdoutBuffer += stdoutDecoder.end();
   });
+
+  const appendStderr = (text: string): void => {
+    stderr += text;
+    if (stderr.length > 20_000) stderr = stderr.slice(-20_000);
+  };
+  child.stderr.on("data", (chunk: Buffer) => appendStderr(stderrDecoder.write(chunk)));
+  child.stderr.on("end", () => appendStderr(stderrDecoder.end()));
 
   child.on("error", (error) => failAll(error));
   child.on("exit", (code, signal) => {

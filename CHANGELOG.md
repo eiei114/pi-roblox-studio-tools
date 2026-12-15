@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.23] - 2026-12-15
+
+### Fixed
+
+- Decode StudioMCP stdout and stderr with a persistent UTF-8 `StringDecoder` per stream (flushed at stream end), so a multi-byte character split across two chunks is reassembled instead of becoming replacement characters in JSON-RPC frames or the stderr diagnostic tail. Newline framing and the 20,000-character stderr bound are unchanged.
+
 ## [0.3.22] - 2026-12-08
 
 ### Changed

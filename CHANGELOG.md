@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.24] - 2026-12-16
+
+### Changed
+
+- README badges now match the template badge set: the `npm Provenance` badge is replaced by a `npm Trusted Publishing` badge that links to `docs/release.md`, alongside the required CI, Publish, npm version, npm downloads, License and Pi package badges. Prose, commands, tool tables and release text are unchanged.
+
 ## [0.3.23] - 2026-12-15
 
 ### Fixed

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.25] - 2026-12-17
+
+### Changed
+
+- Retire the bootstrap template docs from the shipped `docs/`: `docs/github-template.md`, `docs/repository-settings.md` and `docs/typescript.md` described how to scaffold a new repository from `eiei114/pi-extension-template` rather than how to use this package, so they are deleted. `docs/template-checklist.md` still exists and now states the recommended topics inline instead of linking the deleted file. `README.md` and every remaining `docs/` page are unchanged because none of them referenced the removed paths, and `npm pack --dry-run` no longer lists the three files.
+
 ## [0.3.24] - 2026-12-16
 
 ### Changed

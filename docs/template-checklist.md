@@ -27,7 +27,7 @@
   - [x] `roblox`
   - [x] `mcp`
   - [x] `typescript`
-  - [x] `roblox-studio`（`docs/github-template.md` の推奨トピック。実際の topics に設定済み）
+  - [x] `roblox-studio`（このパッケージの推奨トピック。実際の topics に設定済み）
 - [x] Repository URLを `package.json` に反映する
 - [x] READMEのplaceholderを置き換える
 - [x] ROADMAP.md を用意する — `ROADMAP.md` があり、`README.md` の Links からも参照している（DOC-002, #44）
